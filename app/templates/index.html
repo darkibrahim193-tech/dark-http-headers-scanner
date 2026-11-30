@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="DARK HTTP SECURITY HEADERS SCANNER v4.0.4 by DARK IBRAHIM — free online scanner that checks a website's HTTP security headers and gives a security score.">
+<title>DARK HTTP SECURITY HEADERS SCANNER v4.0.4 — DARK IBRAHIM</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="nav">
+    <div class="logo">DARK <span>IBRAHIM</span> // HEADERS SCANNER <span>v4.0.4</span></div>
+    <nav>
+      <a href="#home">Home</a><a href="#scanner">Scanner</a><a href="#results">Results</a>
+      <a href="#remediation">Remediation</a><a href="#downloads">Reports</a><a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 1. HOME -->
+  <section id="home" class="hero">
+    <h1>DARK HTTP <span class="cy">SECURITY HEADERS</span><br>SCANNER <span class="gr">v4.0.4</span></h1>
+    <p>Enter any website URL and get an instant, honest security score based on its HTTP security headers — with clear findings and copy-paste fixes. Passive scan only: we only read response headers, nothing else.</p>
+
+    <!-- 2. URL SCANNER -->
+    <div id="scanner">
+      <form id="scanForm" class="scanbox">
+        <input id="urlInput" type="text" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-label="Website URL">
+        <button id="scanBtn" type="submit">Scan Website</button>
+      </form>
+      <div id="progress"><div class="bar"><div class="fill" id="progressFill"></div></div><div id="progressMsg">Starting scan...</div></div>
+      <div id="error" role="alert"></div>
+      <p class="example">Try:
+        <button type="button" data-example="https://example.com">example.com</button> ·
+        <button type="button" data-example="https://github.com">github.com</button> ·
+        <button type="button" data-example="https://www.google.com">google.com</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- 3-6. SCAN RESULTS -->
+  <section id="results" class="hidden">
+    <div class="card">
+      <h2>Scan Results</h2>
+      <div class="meta-grid">
+        <div><div class="k">Target</div><div class="v" id="metaTarget">—</div></div>
+        <div><div class="k">Final URL</div><div class="v" id="metaFinal">—</div></div>
+        <div><div class="k">HTTP Status</div><div class="v" id="metaStatus">—</div></div>
+        <div><div class="k">HTTPS</div><div class="v" id="metaHttps">—</div></div>
+        <div><div class="k">Redirects</div><div class="v" id="metaRedirects">—</div></div>
+        <div><div class="k">Server</div><div class="v" id="metaServer">—</div></div>
+        <div><div class="k">Scan Time</div><div class="v" id="metaTime">—</div></div>
+        <div><div class="k">Scan Duration</div><div class="v" id="metaElapsed">—</div></div>
+      </div>
+
+      <h3>Security Score</h3>
+      <div class="score-wrap">
+        <div class="score-ring" id="scoreRing"><div class="num">—</div><div class="grade">—</div></div>
+        <div class="score-info">
+          <p><strong id="scoreLabel">—</strong></p>
+          <p id="scoreSummary">—</p>
+          <p>Grades: A+ Excellent (95+), A Very Good (90+), B Good (80+), C Moderate (70+), D Weak (50+), F Critical (below 50). The score measures HTTP security header configuration only — a good score does not guarantee a site is fully secure.</p>
+        </div>
+      </div>
+
+      <h3>Why points were lost</h3>
+      <ul class="ded" id="dedList"></ul>
+
+      <h3>Header Analysis</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Header</th><th>Status</th><th>Value</th><th>Recommended Configuration</th></tr></thead>
+        <tbody id="headerRows"></tbody>
+      </table>
+      </div>
+
+      <h3>Vulnerability Findings</h3>
+      <div id="findingList"></div>
+
+      <!-- 7. REMEDIATION GUIDE -->
+      <h3 id="remediation">Remediation Guide</h3>
+      <p style="color:var(--muted)">Each finding above includes its own fix. The most important steps, in order:</p>
+      <ol style="color:var(--muted)">
+        <li><strong style="color:var(--text)">Enable HTTPS everywhere</strong> — free certificate from Let's Encrypt, then redirect all HTTP to HTTPS.</li>
+        <li><strong style="color:var(--text)">Add HSTS</strong> — <span class="mono">Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</span></li>
+        <li><strong style="color:var(--text)">Add CSP</strong> — start with <span class="mono">default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'</span> and tighten script-src next.</li>
+        <li><strong style="color:var(--text)">Add X-Frame-Options: DENY</strong> and <strong style="color:var(--text)">X-Content-Type-Options: nosniff</strong> — one line each, big protection.</li>
+        <li><strong style="color:var(--text)">Add Referrer-Policy and Permissions-Policy</strong> to limit data leaks and browser features.</li>
+        <li><strong style="color:var(--text)">Hide server version headers</strong> (Server, X-Powered-By) so attackers cannot fingerprint your stack.</li>
+        <li>Re-scan after every change and confirm the score improves.</li>
+      </ol>
+
+      <!-- 8. REPORT DOWNLOADS -->
+      <h3 id="downloads">Report Downloads</h3>
+      <div class="downloads">
+        <a class="btn green" id="dlHtml" href="#" download>⬇ HTML Report</a>
+        <a class="btn green" id="dlJson" href="#" download>⬇ JSON Report</a>
+        <a class="btn green" id="dlTxt" href="#" download>⬇ TXT Report</a>
+        <a class="btn green" id="dlPdf" href="#" download>⬇ PDF Report</a>
+      </div>
+      <p style="color:var(--muted);font-size:13px">Reports are generated live from the latest scan of the same URL.</p>
+    </div>
+  </section>
+
+  <!-- 9. ABOUT DEVELOPER -->
+  <section id="about" class="card about">
+    <img src="{{ url_for('static', filename='logo.jpg') }}" alt="DARK IBRAHIM logo" onerror="this.style.display='none'">
+    <div class="who">
+      <h2>About Developer</h2>
+      <h3>DARK IBRAHIM</h3>
+      <p>Bug Bounty Hunter &amp; Cyber Security Expert. Building free, practical security tools for education and authorized penetration testing.</p>
+      <p>
+        GitHub: <a href="https://github.com/darkibrahim193-tech" target="_blank" rel="noopener">github.com/darkibrahim193-tech</a><br>
+        Facebook: <a href="https://www.facebook.com/profile.php?id=61580661413217" target="_blank" rel="noopener">DARK IBRAHIM on Facebook</a><br>
+        Telegram: <a href="https://t.me/Hunter_1B4H14" target="_blank" rel="noopener">@Hunter_1B4H14</a>
+      </p>
+      <p style="color:var(--muted);font-size:13px">Security note: this scanner performs passive HTTP header analysis only. It never brute-forces, exploits, or intrudes. It blocks localhost, private and reserved IPs, cloud metadata endpoints, and validates every redirect hop — so it cannot be abused for SSRF attacks against internal networks.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  DARK HTTP SECURITY HEADERS SCANNER v4.0.4 — DARK IBRAHIM · Bug Bounty Hunter &amp; Cyber Security Expert<br>
+  For education and authorized security testing only. A good header score does not guarantee a site is fully secure.
+</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
