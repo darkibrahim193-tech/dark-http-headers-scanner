@@ -11,14 +11,12 @@
 ![Version](https://img.shields.io/badge/version-4.0.4-red)
 ![Role](https://img.shields.io/badge/role-Cyber%20Security%20Expert-orange)
 [![GitHub](https://img.shields.io/badge/GitHub-darkibrahim193--tech-black?logo=github)](https://github.com/darkibrahim193-tech)
-[![Facebook](https://img.shields.io/badge/Facebook-DARK%20IBRAHIM-blue?logo=facebook)](https://www.facebook.com/profile.php?id=61580661413217)
 [![Telegram](https://img.shields.io/badge/Telegram-@Hunter_1B4H14-blue?logo=telegram)](https://t.me/Hunter_1B4H14)
 
 ```
 Developer : DARK IBRAHIM
 Title     : Bug Bounty Hunter & Cyber Security Expert
 GitHub    : https://github.com/darkibrahim193-tech
-Facebook  : https://www.facebook.com/profile.php?id=61580661413217
 Telegram  : https://t.me/Hunter_1B4H14
 ```
 
@@ -297,7 +295,7 @@ MIT License — Copyright (c) 2024 DARK IBRAHIM. See [LICENSE](LICENSE).
 <div align="center">
 
 **DARK IBRAHIM** — Bug Bounty Hunter & Cyber Security Expert
-GitHub: https://github.com/darkibrahim193-tech · Facebook: https://www.facebook.com/profile.php?id=61580661413217 · Telegram: @Hunter_1B4H14
+GitHub: https://github.com/darkibrahim193-tech · Telegram: @Hunter_1B4H14
 
 *For education and authorized security testing only.*
 
