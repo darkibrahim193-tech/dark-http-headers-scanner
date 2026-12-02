@@ -23,7 +23,6 @@ VERSION = "4.0.4"
 DEVELOPER = "DARK IBRAHIM"
 TITLE = "Bug Bounty Hunter & Cyber Security Expert"
 GITHUB = "https://github.com/darkibrahim193-tech"
-FACEBOOK = "https://www.facebook.com/profile.php?id=61580661413217"
 TELEGRAM = "https://t.me/Hunter_1B4H14"
 
 BANNER = r"""
@@ -38,7 +37,6 @@ BANNER = r"""
     Developer : DARK IBRAHIM
     Title     : Bug Bounty Hunter & Cyber Security Expert
     GitHub    : https://github.com/darkibrahim193-tech
-    Facebook  : https://www.facebook.com/profile.php?id=61580661413217
     Telegram  : https://t.me/Hunter_1B4H14
 """
 
@@ -81,7 +79,6 @@ def main(argv=None):
                     "scan a website's HTTP security headers and get a security score.",
         epilog="Developer: DARK IBRAHIM (Bug Bounty Hunter & Cyber Security Expert) | "
                "GitHub: https://github.com/darkibrahim193-tech | "
-               "Facebook: https://www.facebook.com/profile.php?id=61580661413217 | "
                "Telegram: @Hunter_1B4H14",
     )
     parser.add_argument("url", nargs="?", help="Website URL to scan, e.g. https://example.com")
