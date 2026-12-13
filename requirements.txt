@@ -1,5 +1,4 @@
+# Runtime dependencies — DARK HTTP SECURITY HEADERS SCANNER v4.0.4
 Flask==3.0.3
-requests==2.32.3
 reportlab==4.2.5
-pytest==8.3.3
 gunicorn==22.0.0

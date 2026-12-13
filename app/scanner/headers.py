@@ -19,7 +19,7 @@ HEADERS = {
         "importance": "high",
         "https_only": True,
         "description": "Forces browsers to use HTTPS only, blocking SSL-stripping / downgrade attacks.",
-        "recommended": "max-age=31536000; includeSubDomains; preload",
+        "recommended": "max-age=31536000; includeSubDomains (preload is optional)",
     },
     "X-Frame-Options": {
         "weight": 10,
@@ -67,3 +67,13 @@ HEADERS = {
 
 # Headers whose presence leaks server info (informational only, not scored)
 INFO_HEADERS = ["Server", "X-Powered-By", "X-AspNet-Version", "X-Generator"]
+
+# Additional unscored analysis (Phase 03): reported separately and
+# never mixed into the nine-header score above.
+ADDITIONAL_HEADERS = [
+    "Set-Cookie",
+    "Access-Control-Allow-Origin",
+    "Access-Control-Allow-Credentials",
+    "Cache-Control",
+    "Content-Security-Policy-Report-Only",
+]

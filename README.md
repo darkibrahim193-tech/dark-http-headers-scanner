@@ -97,12 +97,19 @@ bash install.sh
 
 ### Kali NetHunter (Rootless)
 
+NetHunter is a Kali environment, so it uses `apt` (not Termux
+`pkg`). No root, Docker or KeX desktop is required:
+
 ```bash
-pkg install python git -y
+apt update && apt install -y python3 python3-pip python3-venv git
 git clone https://github.com/darkibrahim193-tech/dark-http-headers-scanner.git
 cd dark-http-headers-scanner
 bash install.sh
+.venv/bin/python main.py --serve
 ```
+
+Then open `http://127.0.0.1:5000` in your phone browser, or use the
+CLI directly: `.venv/bin/python main.py https://example.com`.
 
 ### Termux (Android)
 
@@ -132,6 +139,21 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+The installer is repeatable: running `bash install.sh` again reuses
+`.venv` and never overwrites an existing `.env`. Use
+`bash install.sh --check` for environment diagnostics. On
+Kali/Debian the virtual environment also avoids PEP 668
+"externally-managed-environment" errors — never use
+`--break-system-packages` for this tool. Development/test
+dependencies live in `requirements-dev.txt`.
+
+### Uninstall
+
+```bash
+bash uninstall.sh          # removes .venv, keeps reports and .env
+bash uninstall.sh --purge  # also removes reports/ and .env
+```
+
 ## Usage
 
 ### Web dashboard (main product)
@@ -153,14 +175,45 @@ python main.py --serve --host 127.0.0.1 --port 8080
 
 ```bash
 python main.py --help
+python main.py --version
 python main.py https://example.com
+python main.py --url https://example.com
 python main.py https://example.com --json
+python main.py https://example.com --format json
+python main.py https://example.com --format html --output report.html
+python main.py https://example.com --format pdf --output reports/report.pdf
 python main.py https://example.com --html
 python main.py https://example.com --txt
 python main.py https://example.com --pdf
+python main.py https://example.com --timeout 20 --quiet
+python main.py --serve --host 127.0.0.1 --port 5000
 ```
 
-Reports are saved in the current folder (`headers-report.html`, `headers-report.txt`, `headers-report.pdf`).
+Arguments: positional URL or `--url`, `--format json|html|txt|pdf`,
+`--output PATH` (parent folders are created; existing files are
+never overwritten unless `--force` is given), `--timeout` seconds
+(max 120), `--quiet`, `--verbose` (diagnostics on stderr),
+`--no-color` (the `NO_COLOR` environment variable is also honoured),
+legacy `--json/--html/--txt/--pdf` flags, and `--serve`/`--web` with
+`--host`/`--port`. The server binds `127.0.0.1` by default; pass
+`--host 0.0.0.0` explicitly to expose it on your local network.
+
+JSON on stdout is pure JSON — no banner, colour or progress — so it
+pipes cleanly:
+
+```bash
+python main.py https://example.com --json | python -c "import json,sys; print(json.load(sys.stdin)['score'])"
+```
+
+Without `--output`, `--format` reports use a safe hostname-based
+filename in the current folder (for example
+`dark-headers-report-example.com.html`); the legacy `--html/--txt/
+--pdf` flags keep their historical names (`headers-report.html`
+etc.). Report files are written atomically.
+
+Exit codes: `0` success, `1` unexpected runtime error, `2` invalid
+arguments, `3` URL validation/target rejection, `4` network, DNS,
+TLS or scan failure, `5` report generation or output failure.
 
 ## API documentation
 
@@ -172,9 +225,45 @@ curl -X POST http://localhost:5000/api/scan \
   -d '{"url": "https://example.com"}'
 ```
 
-Response (JSON): `target_url`, `final_url`, `scan_time`, `status_code`, `is_https`, `redirects`, `server`, `headers` (per-header status/value/issues/recommendation), `score`, `grade`, `grade_label`, `deductions`, `findings`.
+Optional `timeout` (seconds, 1–120, default 10) may be included in
+the JSON body. Request bodies are capped at 1 MiB (`413` beyond).
 
-Errors: `400` bad/blocked URL, `429` rate limit (10 scans/min/IP), `502` scan failed (site unreachable / TLS error).
+Response (JSON): `success`, `request_id`, plus `target_url`,
+`final_url`, `scan_time`, `status_code`, `is_https`, `redirects`,
+`server`, `headers` (per-header status/value/issues/recommendation),
+`score`, `grade`, `grade_label`, `deductions`, `findings`, `tls`,
+`score_explanation`, `warnings`.
+
+Errors are JSON: `{"success": false, "error": "...",
+"error_code": "...", "request_id": "..."}` with stable codes such as
+`missing_url`, `invalid_url`, `invalid_json`, `invalid_timeout`,
+`rate_limited`, `payload_too_large`. Status codes: `400` validation,
+`404` unknown route, `405` wrong method, `413` body too large, `415`
+unsupported Content-Type, `429` rate limit (with `Retry-After`),
+`502` scan failed (site unreachable / TLS error), `500` internal.
+
+### Rate limiting
+
+Sliding window per client IP: `GET /` 30/min, `POST /api/scan`
+10/min, scan-backed `GET /report/<format>` 10/min, report rendering
+`POST /report/<format>` 10/min, `GET /health` unrestricted. Invalid
+requests are rejected before the limiter, so they do not consume
+scan capacity. Limits are configurable with
+`RATE_LIMIT_SCANS_PER_MIN` / `RATE_LIMIT_PAGES_PER_MIN`.
+
+Counters are process-local and thread-safe. With multiple Gunicorn
+workers each worker counts separately, so the effective limit is
+approximately limit × workers; a shared backend such as Redis would
+be required for global limits and is intentionally optional, never
+mandatory.
+
+### Trusted proxies
+
+Proxy headers are ignored by default, so clients cannot spoof
+`X-Forwarded-For` to bypass rate limits. Only when running behind a
+known reverse proxy, set `TRUSTED_PROXY_HOPS` to the exact number of
+trusted proxy hops (for example `TRUSTED_PROXY_HOPS=1` behind one
+Nginx/Cloudflare hop) so the real client IP is used.
 
 ### `GET /report/<format>?url=...`
 
@@ -183,6 +272,29 @@ Errors: `400` bad/blocked URL, `429` rate limit (10 scans/min/IP), `502` scan fa
 ```bash
 curl "http://localhost:5000/report/pdf?url=https://example.com" -o report.pdf
 ```
+
+Every format is generated from the same scan result and contains the
+target and final URL, scan metadata, security score and grade,
+executive and risk summary, per-header analysis, TLS/HTTPS analysis
+(negotiated version, cipher suite, certificate details), redirect
+chain, findings with remediation, score deductions, and warnings.
+HTML is standalone and print-friendly with no external assets; PDF is
+A4 with page numbers; TXT is plain text for terminals and phones;
+JSON preserves every scan field and adds `report_metadata`.
+
+### `POST /report/<format>`
+
+Send an existing scan result to render a report from it without a new
+network scan — this is what the dashboard download buttons use:
+
+```bash
+curl -X POST http://localhost:5000/report/pdf \
+  -H "Content-Type: application/json" \
+  -d '{"result": { ...scan result from /api/scan... }}' -o report.pdf
+```
+
+Download filenames are derived safely from the target hostname, e.g.
+`dark-headers-report-example.com.pdf`.
 
 ### `GET /health`
 
@@ -220,6 +332,35 @@ gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 60 wsgi:app
 ```
 
 Put Nginx/Caddy in front for HTTPS. Never expose the Flask dev server directly to the internet.
+
+## Configuration
+
+Precedence: **CLI arguments > environment variables > defaults**.
+Invalid values stop startup with a clear error. See `.env.example`
+for a ready-to-copy list, and run `python main.py --show-config` to
+inspect the effective configuration with secrets redacted.
+
+| Variable | Default | Validation |
+|---|---|---|
+| `SECRET_KEY` | dev placeholder | non-empty; set a long random value in production |
+| `HOST` | `127.0.0.1` | valid IP or hostname |
+| `PORT` | `5000` | 1–65535 |
+| `DEBUG` | `false` | boolean |
+| `SCAN_TIMEOUT` | `10` | seconds, >0 and ≤120 |
+| `DNS_TIMEOUT` | `5` | seconds, >0 and ≤30 |
+| `MAX_REDIRECTS` | `5` | 0–10 |
+| `MAX_REQUEST_SIZE` | `1048576` | bytes, 1 KiB–10 MiB |
+| `RATE_LIMIT_HOME` | `30` | per minute per IP |
+| `RATE_LIMIT_SCAN` | `10` | per minute per IP |
+| `RATE_LIMIT_REPORT` | scan limit | per minute per IP |
+| `TRUSTED_PROXY_HOPS` | `0` | 0–5; only behind a known proxy |
+| `LOG_LEVEL` | `INFO` | DEBUG/INFO/WARNING/ERROR/CRITICAL |
+| `REPORT_DIRECTORY` | current folder | no `..` components |
+| `TLS_ANALYSIS_ENABLED` | `true` | boolean; certificate verification always stays on |
+
+Legacy names `RATE_LIMIT_SCANS_PER_MIN`, `RATE_LIMIT_PAGES_PER_MIN`
+and `TRUSTED_PROXIES` are still accepted. No configuration option
+can disable SSRF protection or TLS certificate verification.
 
 ## Project structure
 

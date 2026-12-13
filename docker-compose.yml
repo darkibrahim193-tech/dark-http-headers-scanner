@@ -5,7 +5,18 @@ services:
       - "5000:5000"
     environment:
       - SECRET_KEY=${SECRET_KEY:-change-me-to-a-long-random-secret}
-      - SCAN_TIMEOUT=10
-      - MAX_REDIRECTS=5
-      - RATE_LIMIT_SCANS_PER_MIN=10
+      - HOST=0.0.0.0
+      - PORT=5000
+      - DEBUG=false
+      - SCAN_TIMEOUT=${SCAN_TIMEOUT:-10}
+      - MAX_REDIRECTS=${MAX_REDIRECTS:-5}
+      - RATE_LIMIT_SCAN=${RATE_LIMIT_SCAN:-10}
+      - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-0}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
