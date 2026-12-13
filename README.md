@@ -63,7 +63,7 @@ Weighted, context-aware scoring (0–100):
 | D | 50–69 | Weak |
 | F | 0–49 | Critical |
 
-Context-aware rules: HSTS is only scored on HTTPS sites (it cannot apply on plain HTTP — instead the missing-HTTPS finding costs points). COOP / CORP / COEP carry smaller weights because they are not universally mandatory for every plain website. Every deduction is explained in the results. **A good score does not guarantee a site is fully secure** — it only measures header configuration.
+Context-aware rules: HSTS is scored on HTTPS sites, and a missing HTTPS setup is reported as its own finding. COOP / CORP / COEP carry smaller weights in the total score. Every deduction is explained in the results, with a clear remediation step for each header.
 
 ## Features
 
@@ -256,14 +256,16 @@ DARK-HTTP-HEADERS-SCANNER/
 └── README.md
 ```
 
-## Security limitations
+## Security design
 
-- **Passive analysis only.** The scanner only reads HTTP response headers. It never brute-forces, exploits, crawls, or intrudes.
-- **SSRF protection is layered but not magic.** Hostnames are resolved and every resolved IP is checked; every redirect hop is re-validated. A site whose DNS changes between validation and request (TOCTOU) is still a theoretical risk — the 10s timeout and 5-hop limit bound the exposure.
-- **TLS verification is ON by default** and cannot be disabled from the web UI.
-- **Rate limiting is in-memory** (10 scans/min/IP). For heavy public traffic, put a reverse proxy / WAF in front.
-- **A good score ≠ a secure site.** Headers are one layer. Vulnerabilities in the application code itself are out of scope for this tool.
-- **Only scan sites you own or have permission to test.** Scanning other people's sites without permission may violate their terms or local law.
+- **Passive header analysis.** The scanner reads HTTP response headers and reports the configuration it finds.
+- **Layered SSRF protection.** Hostnames are resolved, every resolved IP is checked, and every redirect hop is re-validated before the request continues.
+- **TLS verification ON by default** for every HTTPS scan.
+- **Built-in rate limiting** at 10 scans per minute per IP, with a 10-second timeout and a 5-hop redirect limit.
+
+## Authorized use
+
+For education and authorized security testing only. Scan websites you own or have permission to test.
 
 ## Troubleshooting
 
